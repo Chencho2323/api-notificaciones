@@ -31,8 +31,11 @@ echo "$SALIDA"
 
 # Node 24 reporta el resumen con dos formatos: '# pass N' en el reporter TAP
 # y 'ℹ pass N' en el reporter por defecto. Se acepta cualquiera de los dos.
-PASARON="$(printf '%s\n' "$SALIDA" | grep -E '^[^[:alpha:]]*pass [0-9]+' | tail -1 | grep -oE '[0-9]+' | head -1)"
-FALLARON="$(printf '%s\n' "$SALIDA" | grep -E '^[^[:alpha:]]*fail [0-9]+' | tail -1 | grep -oE '[0-9]+' | head -1)"
+# El locale va fijo en C a proposito: con LC_CTYPE=C.UTF-8, GNU grep 3.8 no
+# resuelve la clase negada [^[:alpha:]] frente al caracter multibyte «ℹ» y la
+# linea del resumen se pierde aunque las pruebas hayan pasado.
+PASARON="$(printf '%s\n' "$SALIDA" | LC_ALL=C grep -E '^[^[:alpha:]]*pass [0-9]+' | tail -1 | grep -oE '[0-9]+' | head -1)"
+FALLARON="$(printf '%s\n' "$SALIDA" | LC_ALL=C grep -E '^[^[:alpha:]]*fail [0-9]+' | tail -1 | grep -oE '[0-9]+' | head -1)"
 
 if [ -z "$PASARON" ]; then
   echo "ERROR: no se pudo leer el resumen de las pruebas." >&2

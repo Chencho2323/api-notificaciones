@@ -1,0 +1,20 @@
+{
+  "name": "api-notificaciones",
+  "version": "0.1.0",
+  "description": "Cola de notificaciones multicanal con plantillas, reintentos y carta muerta",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "notificaciones",
+    "cola",
+    "webhook",
+    "sqlite"
+  ],
+  "license": "MIT"
+}
