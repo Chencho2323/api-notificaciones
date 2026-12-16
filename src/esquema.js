@@ -6,7 +6,7 @@
 
 import { DatabaseSync } from 'node:sqlite';
 
-export const VERSION_ESQUEMA = 1;
+export const VERSION_ESQUEMA = 2;
 
 // Orden de creacion: primero las tablas sin dependencias, despues las que
 // apuntan a ellas. Un solo texto para que la migracion sea atomica dentro de
@@ -60,6 +60,13 @@ CREATE TABLE intento (
 CREATE INDEX idx_intento_notificacion ON intento (notificacion_id, numero);
 `;
 
+// Migracion 2: la cola necesita saber cuando toca el proximo intento sin
+// recorrer la tabla de intentos en cada pasada.
+const SQL_MIGRACION_2 = `
+ALTER TABLE notificacion ADD COLUMN proximo_intento_en TEXT;
+CREATE INDEX idx_notificacion_proximo ON notificacion (estado, proximo_intento_en);
+`;
+
 /**
  * Abre una base SQLite aplicando el esquema si hace falta.
  * `ruta` acepta una ruta de archivo o ':memory:' para las pruebas.
@@ -90,6 +97,9 @@ export function migrar(base) {
   try {
     if (versionActual < 1) {
       base.exec(SQL_ESQUEMA);
+    }
+    if (versionActual < 2) {
+      base.exec(SQL_MIGRACION_2);
     }
     base.exec(`PRAGMA user_version = ${VERSION_ESQUEMA}`);
     base.exec('COMMIT');

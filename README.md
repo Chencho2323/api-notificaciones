@@ -29,9 +29,27 @@ Los comandos exactos de instalacion y ejecucion estan en la seccion siguiente.
 
 ## Uso
 
-La aplicacion expone su funcionalidad por linea de comandos o por HTTP, segun
-el caso. Los ejemplos concretos estan en `docs/` o en el `README` ampliado de
-cada version.
+El paquete expone sus piezas como modulos ES. La cola se maneja en tres pasos:
+encolar, intentar y dejar que la politica agende el reintento.
+
+```js
+import { abrirBase } from './src/esquema.js';
+import { crearAdaptador } from './src/canales.js';
+import { encolar, politicaDeReintento, procesarPendientes } from './src/cola.js';
+
+const base = abrirBase('notificaciones.db');
+const politica = politicaDeReintento({ maxIntentos: 4, esperaBaseMs: 30_000, factor: 2 });
+const adaptador = crearAdaptador('webhook', { url: 'https://ejemplo.test/hook' });
+
+const creada = encolar(base, { plantillaId: 1, canalId: 1, destinatario: 'sistema-ventas' });
+await procesarPendientes(base, { adaptador, politica });
+```
+
+Un fallo de entrega deja la notificacion en `fallida` con la hora del proximo
+intento en `proximo_intento_en`; la espera crece con cada intento. Cuando se
+agotan los intentos, o cuando el canal tiene un error de configuracion, la
+notificacion pasa a `carta_muerta` y sale de la cola (`cartaMuerta(base)` las
+lista).
 
 ## Pruebas
 
@@ -44,8 +62,9 @@ cada version.
 
 ```
 src/        codigo de la aplicacion
+  esquema.js    base SQLite y migraciones
+  plantillas.js motor de plantillas con version
 test(s)/    pruebas automaticas
-docs/       documentacion de uso
 ```
 
 ## Licencia
