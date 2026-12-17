@@ -29,6 +29,44 @@ Los comandos exactos de instalacion y ejecucion estan en la seccion siguiente.
 
 ## Uso
 
+### Servicio HTTP
+
+```bash
+PORT=3000 BASE_DE_DATOS=notificaciones.db node src/api.js
+```
+
+La API habla JSON y no trae dependencias. Las rutas son:
+
+```
+GET  /                     indice de rutas
+GET  /salud                comprobacion de vida
+GET  /canales              canales registrados
+GET  /plantillas?clave=    versiones de una plantilla
+POST /notificaciones       encolar
+GET  /notificaciones?estado=&limite=   listado
+GET  /notificaciones/:id   detalle con sus intentos
+POST /notificaciones/:id/intentos      forzar un intento
+POST /procesar             atender la tanda lista
+GET  /carta-muerta         notificaciones que agotaron los reintentos
+```
+
+Encolar acepta `plantillaId` o `clavePlantilla`, y `canalId` o el nombre del canal:
+
+```bash
+curl -X POST http://127.0.0.1:3000/notificaciones \
+  -H 'content-type: application/json' \
+  -d '{"clavePlantilla":"aviso","canal":"avisos internos","destinatario":"sistema-ventas","variables":{"nombre":"Ana"}}'
+```
+
+Los adaptadores de canal llevan configuracion que no vive en la base. Al montar el
+servidor se inyectan con `crearServidor({ base, politica, adaptadores })`, donde
+`adaptadores` es un mapa por tipo (`webhook`, `correo`, `sms`) o por nombre de canal.
+
+Un error de datos responde `400` con `codigo` y `mensaje`; lo que no existe responde
+`404`; las variables que faltan para renderizar responden `422`.
+
+### Como modulos ES
+
 El paquete expone sus piezas como modulos ES. La cola se maneja en tres pasos:
 encolar, intentar y dejar que la politica agende el reintento.
 
@@ -62,6 +100,9 @@ lista).
 
 ```
 src/        codigo de la aplicacion
+  api.js        servidor HTTP con las rutas REST
+  canales.js    adaptadores de webhook, correo y SMS
+  cola.js       encolar, intentar y politica de reintento
   esquema.js    base SQLite y migraciones
   plantillas.js motor de plantillas con version
 test(s)/    pruebas automaticas
